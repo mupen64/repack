@@ -156,8 +156,10 @@ jobs:
       - name: Get latest SM64LuaRedux release tag
         id: get-sm64-tag
         if: inputs.mode == 'stable' && steps.get-release.outputs.found == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          RELEASE=$(curl -fsSL "https://codeberg.org/api/v1/repos/mupen64/SM64LuaRedux/releases/latest")
+          RELEASE=$(gh api "repos/mupen64/SM64LuaRedux/releases/latest")
           TAG=$(printf '%s' "$RELEASE" | jq -er '.tag_name')
           RELEASE_URL=$(printf '%s' "$RELEASE" | jq -er '.html_url')
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
@@ -166,17 +168,18 @@ jobs:
       - name: Get SM64LuaRedux main commit
         id: get-sm64-head
         if: inputs.mode == 'nightly' && steps.get-run.outputs.found == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          HEAD_SHA=$(curl -fsSL \
-            "https://codeberg.org/api/v1/repos/mupen64/SM64LuaRedux/git/commits/main" \
-            | jq -er '.sha')
-          echo "sm64_link=https://codeberg.org/mupen64/SM64LuaRedux/commit/$HEAD_SHA" >> "$GITHUB_OUTPUT"
+          HEAD_SHA=$(gh api "repos/mupen64/SM64LuaRedux/commits/main" --jq '.sha')
+          echo "sha=$HEAD_SHA" >> "$GITHUB_OUTPUT"
+          echo "sm64_link=https://github.com/mupen64/SM64LuaRedux/commit/$HEAD_SHA" >> "$GITHUB_OUTPUT"
 
       - name: Download and unpack SM64LuaRedux stable release
         if: inputs.mode == 'stable' && steps.get-release.outputs.found == 'true'
         run: |
           curl -fsSL \
-            "https://codeberg.org/mupen64/SM64LuaRedux/archive/${{ steps.get-sm64-tag.outputs.tag }}.zip" \
+            "https://github.com/mupen64/SM64LuaRedux/archive/refs/tags/${{ steps.get-sm64-tag.outputs.tag }}.zip" \
             -o sm64luaredux-stable.zip
           mkdir -p _sm64stabletmp
           unzip -o sm64luaredux-stable.zip -d _sm64stabletmp
@@ -190,7 +193,7 @@ jobs:
         if: inputs.mode == 'nightly' && steps.get-run.outputs.found == 'true'
         run: |
           curl -fsSL \
-            "https://codeberg.org/mupen64/SM64LuaRedux/archive/main.zip" \
+            "https://github.com/mupen64/SM64LuaRedux/archive/${{ steps.get-sm64-head.outputs.sha }}.zip" \
             -o sm64luaredux.zip
 
       - name: Unpack SM64LuaRedux
